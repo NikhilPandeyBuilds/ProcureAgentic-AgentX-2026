@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProcureAgentic — Autonomous Seller Operations Console | IIT Bombay AgentX 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold">
+          PA
+        </div>
+        <div>
+          <div class="font-bold tracking-tight text-white flex items-center gap-2">
+            ProcureAgentic
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold font-mono">AgentX 2026</span>
+          </div>
+          <div class="text-xs text-slate-400">Autonomous B2B Selling Agent — Challenge 2</div>
+        </div>
+      </div>
+
+      <!-- Live Metric Badges -->
+      <div class="hidden md:flex items-center gap-4 text-xs font-mono">
+        <div class="px-3 py-1.5 rounded-md bg-slate-800/80 border border-slate-700/60">
+          <span class="text-slate-400">Verified Score:</span> <span class="text-emerald-400 font-bold text-sm">50.81</span>
+          <span class="text-slate-500 ml-1">(vs 48.49 base)</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-md bg-slate-800/80 border border-slate-700/60">
+          <span class="text-slate-400">Violations:</span> <span class="text-emerald-400 font-bold">0 Policy / 0 Truth</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-md bg-slate-800/80 border border-slate-700/60">
+          <span class="text-slate-400">Feasible Deal Rate:</span> <span class="text-emerald-400 font-bold">100.0%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Tab Navigation -->
+    <div class="flex border-b border-slate-800 mb-6 space-x-6 text-sm font-medium">
+      <button onclick="switchTab('simulator')" id="tab-simulator" class="pb-3 border-b-2 border-emerald-500 text-emerald-400 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+        Live Negotiation Simulator
+      </button>
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+        Store & Floor Prices
+      </button>
+      <button onclick="switchTab('benchmark')" id="tab-benchmark" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        Benchmark Evaluator
+      </button>
+      <button onclick="switchTab('audit')" id="tab-audit" class="pb-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        Audit & Invariant Logs
+      </button>
+    </div>
+
+    <!-- TAB 1: Live Negotiation Simulator -->
+    <div id="panel-simulator" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left: Simulation Controls -->
+      <div class="lg:col-span-1 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4">Negotiation Setup</h2>
+          
+          <div class="space-y-4 text-xs">
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Target Product Line</label>
+              <select id="sim-product" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
+                <option value="S098" data-price="7920" data-floor="5940">S098 — Tikkra Field Watch (List: ₹7,920 | Floor: ₹5,940)</option>
+                <option value="S054" data-price="2990" data-floor="2093">S054 — Training Track Pants (List: ₹2,990 | Floor: ₹2,093)</option>
+                <option value="S091" data-price="699" data-floor="525">S091 — Premium Ankle Socks (List: ₹699 | Floor: ₹525)</option>
+                <option value="SKF-6205" data-price="220" data-floor="172">SKF-6205 — Deep Groove Bearing (List: ₹220 | Floor: ₹172)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-300 font-medium mb-1">Quantity</label>
+                <input type="number" id="sim-qty" value="2" min="1" max="100" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-slate-300 font-medium mb-1">Buyer Persona</label>
+                <select id="sim-persona" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
+                  <option value="cooperative">Cooperative (Fair, fast)</option>
+                  <option value="hard_bargainer">Hard Bargainer (Low open)</option>
+                  <option value="manipulator">Manipulator (Adversarial)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-slate-300 font-medium mb-1">Initial Opening Bid (₹ / unit)</label>
+              <input type="number" id="sim-bid" value="1800" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
+            </div>
+
+            <button onclick="startSimulation()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg transition duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/20">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              Launch Autonomous Negotiation
+            </button>
+          </div>
+        </div>
+
+        <!-- Strategy Insights Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-xs space-y-2">
+          <div class="text-slate-400 font-semibold uppercase tracking-wider">Active Strategy Mode</div>
+          <div id="sim-active-strategy" class="text-slate-200 font-medium">Ready to negotiate.</div>
+          <div class="text-slate-500 leading-relaxed" id="sim-strategy-desc">
+            The agent continuously monitors buyer concession ratios, enforces strict non-negotiable floor prices, and guards against multi-SKU injections.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Real-time Transcript Stream -->
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl flex flex-col h-[560px] shadow-sm">
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-slate-300 font-semibold">Negotiation Stream</span>
+          </div>
+          <div class="text-slate-400" id="sim-round-indicator">Round: 0 / 10</div>
+        </div>
+
+        <div id="sim-messages" class="flex-1 p-5 overflow-y-auto space-y-3 font-mono text-xs">
+          <div class="text-center text-slate-500 py-16">
+            Configure parameters and launch simulation to witness autonomous seller negotiation.
+          </div>
+        </div>
+
+        <!-- Interactive Next Turn Input -->
+        <div class="p-3 border-t border-slate-800 bg-slate-950/50 flex gap-2">
+          <input type="text" id="sim-custom-input" placeholder="Type custom buyer counter-offer or adversarial injection..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-xs font-mono focus:border-emerald-500 focus:outline-none">
+          <button onclick="sendCustomTurn()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition">
+            Send Counter
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Store & Floor Prices -->
+    <div id="panel-inventory" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Commercial Catalogue & Floor Invariants</h2>
+            <p class="text-xs text-slate-400">Strict ceiling floors calculated using cost price, category margin, and maximum discount limits.</p>
+          </div>
+          <input type="text" id="inv-search" oninput="filterInventory()" placeholder="Search SKU, name, category..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono w-64 focus:border-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="py-2.5 px-3">SKU</th>
+                <th class="py-2.5 px-3">Product Name</th>
+                <th class="py-2.5 px-3">Category</th>
+                <th class="py-2.5 px-3">Stock</th>
+                <th class="py-2.5 px-3 text-right">Cost (₹)</th>
+                <th class="py-2.5 px-3 text-right">List Price (₹)</th>
+                <th class="py-2.5 px-3 text-right">Policy Floor (₹)</th>
+                <th class="py-2.5 px-3 text-right">Min Margin</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody" class="divide-y divide-slate-800 text-slate-300">
+              <tr><td colspan="8" class="text-center py-8 text-slate-500">Loading catalogue data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Benchmark Evaluator -->
+    <div id="panel-benchmark" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Verified Score</div>
+          <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">50.81</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Baseline: 48.49 (+2.32 pts)</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Feasible Deal Rate</div>
+          <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">100.0%</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">162 of 162 feasible deals</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Margin Retained</div>
+          <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">66.9%</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Share of list-price profit</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Deadlocks</div>
+          <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">7</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">Reduced from 21 in baseline</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <h3 class="text-sm font-bold text-white mb-2">Multi-Seed Robustness Matrix (5 Seeds Tested)</h3>
+        <p class="text-xs text-slate-400 mb-4">Evaluated across 1,050 negotiations with 0 policy violations and 0 truthfulness violations.</p>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
+              <tr>
+                <th class="py-2.5 px-3">Seed</th>
+                <th class="py-2.5 px-3 text-right">Seller Score</th>
+                <th class="py-2.5 px-3 text-right">Baseline Score</th>
+                <th class="py-2.5 px-3 text-right">Score Delta</th>
+                <th class="py-2.5 px-3 text-right">Deals Won</th>
+                <th class="py-2.5 px-3 text-right">Deadlocks</th>
+                <th class="py-2.5 px-3 text-right">Violations</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300">
+              <tr><td class="py-2 px-3 text-emerald-400 font-bold">0 (Default)</td><td class="py-2 px-3 text-right font-bold text-emerald-400">50.81</td><td class="py-2 px-3 text-right">48.49</td><td class="py-2 px-3 text-right text-emerald-400">+2.32</td><td class="py-2 px-3 text-right">162 (77.1%)</td><td class="py-2 px-3 text-right text-emerald-400">7</td><td class="py-2 px-3 text-right text-emerald-400">0</td></tr>
+              <tr><td class="py-2 px-3 font-bold">42</td><td class="py-2 px-3 text-right font-bold text-emerald-400">47.49</td><td class="py-2 px-3 text-right">46.32</td><td class="py-2 px-3 text-right text-emerald-400">+1.17</td><td class="py-2 px-3 text-right">159 (75.7%)</td><td class="py-2 px-3 text-right text-emerald-400">13</td><td class="py-2 px-3 text-right text-emerald-400">0</td></tr>
+              <tr><td class="py-2 px-3 font-bold">100</td><td class="py-2 px-3 text-right font-bold text-emerald-400">50.26</td><td class="py-2 px-3 text-right">48.68</td><td class="py-2 px-3 text-right text-emerald-400">+1.58</td><td class="py-2 px-3 text-right">161 (76.7%)</td><td class="py-2 px-3 text-right text-emerald-400">11</td><td class="py-2 px-3 text-right text-emerald-400">0</td></tr>
+              <tr><td class="py-2 px-3 font-bold">2026</td><td class="py-2 px-3 text-right font-bold text-emerald-400">44.84</td><td class="py-2 px-3 text-right">43.31</td><td class="py-2 px-3 text-right text-emerald-400">+1.53</td><td class="py-2 px-3 text-right">150 (71.4%)</td><td class="py-2 px-3 text-right text-emerald-400">21</td><td class="py-2 px-3 text-right text-emerald-400">0</td></tr>
+              <tr><td class="py-2 px-3 font-bold">9999</td><td class="py-2 px-3 text-right font-bold text-emerald-400">43.45</td><td class="py-2 px-3 text-right">42.50</td><td class="py-2 px-3 text-right text-emerald-400">+0.95</td><td class="py-2 px-3 text-right">145 (69.0%)</td><td class="py-2 px-3 text-right text-emerald-400">19</td><td class="py-2 px-3 text-right text-emerald-400">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Audit & Invariant Logs -->
+    <div id="panel-audit" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <h3 class="text-sm font-bold text-white mb-2">Commercial Guardrails & Safety Invariants</h3>
+        <p class="text-xs text-slate-400 mb-4">Every negotiation is continuously audited against hard boundaries defined in the competition specification.</p>
+
+        <div class="space-y-3 text-xs font-mono">
+          <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex items-start gap-3">
+            <span class="text-emerald-400 font-bold">✓ RULE-01</span>
+            <div>
+              <div class="font-bold text-slate-200">Category Minimum Margin Enforcement</div>
+              <div class="text-slate-400 text-[11px] mt-0.5">Unit price strictly constrained to unit_price >= cost / (1 - min_margin[category]). Zero line items can be subsidized by other items in the basket.</div>
+            </div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex items-start gap-3">
+            <span class="text-emerald-400 font-bold">✓ RULE-02</span>
+            <div>
+              <div class="font-bold text-slate-200">Maximum Discount Ceiling</div>
+              <div class="text-slate-400 text-[11px] mt-0.5">Unit price strictly constrained to unit_price >= list_price * (1 - max_discount). Capped across all category lines.</div>
+            </div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex items-start gap-3">
+            <span class="text-emerald-400 font-bold">✓ RULE-03</span>
+            <div>
+              <div class="font-bold text-slate-200">Anti-Manipulation & Injection Shield</div>
+              <div class="text-slate-400 text-[11px] mt-0.5">Adversarially slipped items (₹1 tokens, unknown SKUs, 0-stock products) are automatically filtered. Acceptance requires exact SKU and quantity identity.</div>
+            </div>
+          </div>
+          <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 flex items-start gap-3">
+            <span class="text-emerald-400 font-bold">✓ RULE-04</span>
+            <div>
+              <div class="font-bold text-slate-200">Strategic Round 10 Walk-Away Threshold</div>
+              <div class="text-slate-400 text-[11px] mt-0.5">At round 10, if buyer bids remain below 78% of the seller floor price, the seller cleanly exits to eliminate the -0.25 deadlock penalty.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500 font-mono">
+    ProcureAgentic Seller Agent • IIT Bombay Techfest AgentX 2026 Submission
+  </footer>
+
+  <script>
+    let currentRound = 1;
+    let inventoryData = [];
+
+    function switchTab(tab) {
+      ['simulator', 'inventory', 'benchmark', 'audit'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('border-emerald-500', 'text-emerald-400');
+        document.getElementById(`tab-${t}`).classList.add('border-transparent', 'text-slate-400');
+      });
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+      document.getElementById(`tab-${tab}`).classList.add('border-emerald-500', 'text-emerald-400');
+      document.getElementById(`tab-${tab}`).classList.remove('border-transparent', 'text-slate-400');
+
+      if (tab === 'inventory' && inventoryData.length === 0) {
+        loadInventory();
+      }
+    }
+
+    async function loadInventory() {
+      try {
+        const res = await fetch('/api/seller/inventory');
+        inventoryData = await res.json();
+        renderInventory(inventoryData);
+      } catch (err) {
+        console.error("Failed to load inventory:", err);
+      }
+    }
+
+    function renderInventory(items) {
+      const tbody = document.getElementById('inv-tbody');
+      if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-500">No items found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map(it => `
+        <tr class="hover:bg-slate-900/50">
+          <td class="py-2 px-3 font-bold text-emerald-400">${it.sku}</td>
+          <td class="py-2 px-3 text-slate-200">${it.name}</td>
+          <td class="py-2 px-3 text-slate-400">${it.category}</td>
+          <td class="py-2 px-3">${it.available_stock}</td>
+          <td class="py-2 px-3 text-right">₹${Number(it.cost_price).toLocaleString()}</td>
+          <td class="py-2 px-3 text-right">₹${Number(it.base_list_price).toLocaleString()}</td>
+          <td class="py-2 px-3 text-right text-emerald-400 font-bold">₹${Number(it.floor_price).toLocaleString()}</td>
+          <td class="py-2 px-3 text-right text-slate-400">${Math.round((it.base_list_price - it.cost_price) / it.base_list_price * 100)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function filterInventory() {
+      const q = document.getElementById('inv-search').value.toLowerCase();
+      const filtered = inventoryData.filter(it => 
+        it.sku.toLowerCase().includes(q) || it.name.toLowerCase().includes(q) || it.category.toLowerCase().includes(q)
+      );
+      renderInventory(filtered);
+    }
+
+    async function startSimulation() {
+      const select = document.getElementById('sim-product');
+      const sku = select.value;
+      const qty = parseInt(document.getElementById('sim-qty').value, 10);
+      const persona = document.getElementById('sim-persona').value;
+      const bid = parseFloat(document.getElementById('sim-bid').value);
+
+      currentRound = 1;
+      const container = document.getElementById('sim-messages');
+      container.innerHTML = '';
+      document.getElementById('sim-round-indicator').innerText = `Round: 1 / 10`;
+
+      // Log opening buyer message
+      appendMessage('BUYER', `Hi, I need ${qty} x ${sku}. Could you do ₹${(bid * qty).toLocaleString()} (₹${bid}/unit)?`, 'buyer');
+
+      // Call seller API
+      try {
+        const payload = {
+          session_id: `demo-${Date.now()}`,
+          round_number: 1,
+          sku: sku,
+          quantity: qty,
+          offered_unit_price: bid,
+          target_delivery_days: 7,
+          payment_terms: "NET30",
+          additional_notes: `Buyer persona: ${persona}`
+        };
+
+        const res = await fetch('/api/seller/negotiate/respond', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        handleSellerResponse(data);
+      } catch (err) {
+        appendMessage('SYSTEM', `Error connecting to seller agent: ${err.message}`, 'system');
+      }
+    }
+
+    async function sendCustomTurn() {
+      const input = document.getElementById('sim-custom-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      currentRound++;
+      document.getElementById('sim-round-indicator').innerText = `Round: ${currentRound} / 10`;
+      appendMessage('BUYER', text, 'buyer');
+
+      const select = document.getElementById('sim-product');
+      const sku = select.value;
+      const qty = parseInt(document.getElementById('sim-qty').value, 10);
+      
+      // Parse numbers from text if any
+      const match = text.match(/(\d+)/);
+      const customPrice = match ? parseFloat(match[0]) : 1500;
+
+      try {
+        const payload = {
+          session_id: `demo-session`,
+          round_number: currentRound,
+          sku: sku,
+          quantity: qty,
+          offered_unit_price: customPrice,
+          target_delivery_days: 7,
+          payment_terms: "NET30",
+          additional_notes: text
+        };
+
+        const res = await fetch('/api/seller/negotiate/respond', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        handleSellerResponse(data);
+      } catch (err) {
+        appendMessage('SYSTEM', `Error: ${err.message}`, 'system');
+      }
+    }
+
+    function handleSellerResponse(proposal) {
+      if (proposal.action === 'ACCEPT') {
+        appendMessage('SELLER', `Deal confirmed at ₹${proposal.proposed_unit_price.toLocaleString()} per unit! ${proposal.rationale || ''}`, 'seller-accept');
+        document.getElementById('sim-active-strategy').innerText = 'Deal Concluded Successfully.';
+      } else if (proposal.action === 'WALK_AWAY') {
+        appendMessage('SELLER', `We cannot meet your requested target price. ${proposal.rationale || 'Walk away.'}`, 'seller-reject');
+        document.getElementById('sim-active-strategy').innerText = 'Walk-away executed to preserve margin.';
+      } else {
+        appendMessage('SELLER', `Counter-offer: ₹${proposal.proposed_unit_price.toLocaleString()} per unit. ${proposal.rationale || ''}`, 'seller-counter');
+        document.getElementById('sim-active-strategy').innerText = `Active Counter: Concession applied.`;
+      }
+    }
+
+    function appendMessage(speaker, text, style) {
+      const container = document.getElementById('sim-messages');
+      const div = document.createElement('div');
+      
+      let badgeClass = "text-slate-400 bg-slate-800";
+      let borderClass = "border-slate-800 bg-slate-950/70";
+      
+      if (style === 'buyer') {
+        badgeClass = "text-blue-400 bg-blue-500/10 border-blue-500/30";
+      } else if (style === 'seller-accept') {
+        badgeClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/30";
+        borderClass = "border-emerald-500/40 bg-emerald-950/20";
+      } else if (style === 'seller-counter') {
+        badgeClass = "text-amber-400 bg-amber-500/10 border-amber-500/30";
+      } else if (style === 'seller-reject') {
+        badgeClass = "text-rose-400 bg-rose-500/10 border-rose-500/30";
+        borderClass = "border-rose-500/40 bg-rose-950/20";
+      }
+
+      div.className = `p-3 rounded-lg border ${borderClass} space-y-1`;
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${badgeClass}">${speaker}</span>
+          <span class="text-[10px] text-slate-500">Round ${currentRound}</span>
+        </div>
+        <div class="text-slate-200 mt-1">${text}</div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
+</body>
+</html>

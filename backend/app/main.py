@@ -1,4 +1,8 @@
+import os
+from pathlib import Path
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from backend.app.seller_agent.router import router as seller_router
 
 app = FastAPI(
@@ -7,5 +11,15 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# router has prefix="/seller", so including with prefix="/api" gives "/api/seller/..."
+# Mount API routes
 app.include_router(seller_router, prefix="/api")
+
+# Mount Static UI Directory
+STATIC_DIR = Path(__file__).parent / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def serve_dashboard():
+        """Serves the standalone Seller Operations Console."""
+        return FileResponse(str(STATIC_DIR / "index.html"))
