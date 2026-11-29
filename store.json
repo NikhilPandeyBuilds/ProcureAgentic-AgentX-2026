@@ -1,0 +1,41 @@
+[
+  {
+    "sku": "SKF-6205",
+    "name": "Deep Groove Ball Bearing 6205 (25x52x15 mm)",
+    "category": "Mechanical Bearings",
+    "available_stock": 5000,
+    "reserved_stock": 250,
+    "cost_price": 150.00,
+    "base_list_price": 220.00,
+    "floor_price": 172.00,
+    "standard_lead_time_days": 5,
+    "expedited_lead_time_days": 2,
+    "moq": 50
+  },
+  {
+    "sku": "SKF-605",
+    "name": "Miniature Ball Bearing 605 (5x14x5 mm)",
+    "category": "Mechanical Bearings",
+    "available_stock": 2500,
+    "reserved_stock": 100,
+    "cost_price": 120.00,
+    "base_list_price": 185.00,
+    "floor_price": 140.00,
+    "standard_lead_time_days": 7,
+    "expedited_lead_time_days": 3,
+    "moq": 100
+  },
+  {
+    "sku": "FAG-6308",
+    "name": "Heavy Duty Deep Groove Ball Bearing 6308",
+    "category": "Mechanical Bearings",
+    "available_stock": 800,
+    "reserved_stock": 50,
+    "cost_price": 450.00,
+    "base_list_price": 680.00,
+    "floor_price": 520.00,
+    "standard_lead_time_days": 10,
+    "expedited_lead_time_days": 4,
+    "moq": 20
+  }
+]

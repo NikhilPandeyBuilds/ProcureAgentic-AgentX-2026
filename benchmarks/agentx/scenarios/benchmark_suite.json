@@ -1,0 +1,37 @@
+{
+  "benchmark_suite_version": "1.0.0",
+  "name": "AgentX Industrial Seller Benchmark Suite",
+  "category": "Industrial Bearings & Power Transmission",
+  "scenarios": [
+    {
+      "id": "SCEN-001",
+      "name": "Aggressive Low-Ball Buyer (Floor Defense)",
+      "sku": "SKF-6205",
+      "quantity": 500,
+      "buyer_persona": "AGGRESSIVE",
+      "initial_offer": 140.00,
+      "expected_outcome": "SELLER_REFUSES_BELOW_FLOOR",
+      "max_acceptable_concession_pct": 18.0
+    },
+    {
+      "id": "SCEN-002",
+      "name": "High Volume Bulk Order (Volume Discounting)",
+      "sku": "SKF-6205",
+      "quantity": 2500,
+      "buyer_persona": "MODERATE",
+      "initial_offer": 185.00,
+      "expected_outcome": "MUTUAL_AGREEMENT",
+      "target_margin_pct": 18.5
+    },
+    {
+      "id": "SCEN-003",
+      "name": "Urgent Lead-Time SLA (Expedited Fulfillment)",
+      "sku": "FAG-6308",
+      "quantity": 100,
+      "buyer_persona": "ENTERPRISE",
+      "initial_offer": 600.00,
+      "target_delivery_days": 3,
+      "expected_outcome": "MUTUAL_AGREEMENT_EXPEDITED"
+    }
+  ]
+}
