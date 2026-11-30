@@ -36,9 +36,11 @@ ITEM & INVENTORY STATUS:
 
 COMMERCIAL POLICY CONSTRAINTS (HARD BOUNDARIES):
 - Minimum Allowable Price (Floor): INR {policy_constraints.get('floor_price')}
+- Commercial Target Price: INR {policy_constraints.get('target_price')}
 - Minimum Gross Margin Required: {policy_constraints.get('min_gross_margin_pct')}%
 - Target Gross Margin: {policy_constraints.get('target_gross_margin_pct')}%
 - Max Negotiation Rounds: {policy_constraints.get('max_rounds')}
+- Buyer Persona: {policy_constraints.get('buyer_persona', 'cooperative')}
 
 PREVIOUS ROUNDS IN THIS SESSION:
 {round_history}

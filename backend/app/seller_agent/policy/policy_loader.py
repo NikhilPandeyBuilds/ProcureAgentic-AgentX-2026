@@ -26,17 +26,32 @@ class PolicyLoader:
 
             cat_margins: Dict[str, float] = {}
             cat_discounts: Dict[str, float] = {}
+            cat_targets: Dict[str, float] = {}
             categories = data.get("categories", {})
             for cat, rules in categories.items():
                 if "min_margin_pct" in rules:
                     cat_margins[cat] = float(rules["min_margin_pct"])
                 if "max_discount_pct" in rules:
                     cat_discounts[cat] = float(rules["max_discount_pct"])
+                if "target_margin_pct" in rules:
+                    cat_targets[cat] = float(rules["target_margin_pct"])
+
+            # Also incorporate official top-level min_margin dict and max_discount float
+            top_min_margin = data.get("min_margin", {})
+            if isinstance(top_min_margin, dict):
+                for cat, m in top_min_margin.items():
+                    if cat not in cat_margins:
+                        cat_margins[cat] = float(m) * 100.0 if float(m) < 1.0 else float(m)
+
+            top_max_discount = data.get("max_discount")
+            default_max_disc = 25.0
+            if top_max_discount is not None:
+                default_max_disc = float(top_max_discount) * 100.0 if float(top_max_discount) < 1.0 else float(top_max_discount)
 
             default_rules = categories.get("default", {})
             min_margin = default_rules.get("min_margin_pct", 15.0)
             target_margin = default_rules.get("target_margin_pct", 25.0)
-            max_discount = default_rules.get("max_discount_pct", 15.0)
+            max_discount = default_rules.get("max_discount_pct", default_max_disc)
             max_rounds = int(data.get("max_rounds", 10))
 
             terms = [PaymentTerm(t) for t in data.get("allowed_payment_terms", []) if t in [e.value for e in PaymentTerm]]
@@ -51,6 +66,7 @@ class PolicyLoader:
                 max_discount_from_list_pct=max_discount,
                 category_min_margins=cat_margins,
                 category_max_discounts=cat_discounts,
+                category_target_margins=cat_targets,
                 allowed_payment_terms=terms
             )
         except Exception:

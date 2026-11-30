@@ -457,15 +457,16 @@
     }
 
     function handleSellerResponse(proposal) {
+      const strategyNote = proposal.trade_offs_applied && proposal.trade_offs_applied.length > 0 ? proposal.trade_offs_applied[0] : '';
       if (proposal.action === 'ACCEPT') {
         appendMessage('SELLER', `Deal confirmed at ₹${proposal.proposed_unit_price.toLocaleString()} per unit! ${proposal.rationale || ''}`, 'seller-accept');
-        document.getElementById('sim-active-strategy').innerText = 'Deal Concluded Successfully.';
+        document.getElementById('sim-active-strategy').innerText = strategyNote || 'Deal Concluded Successfully.';
       } else if (proposal.action === 'WALK_AWAY') {
         appendMessage('SELLER', `We cannot meet your requested target price. ${proposal.rationale || 'Walk away.'}`, 'seller-reject');
-        document.getElementById('sim-active-strategy').innerText = 'Walk-away executed to preserve margin.';
+        document.getElementById('sim-active-strategy').innerText = strategyNote || 'Walk-away executed to preserve margin.';
       } else {
         appendMessage('SELLER', `Counter-offer: ₹${proposal.proposed_unit_price.toLocaleString()} per unit. ${proposal.rationale || ''}`, 'seller-counter');
-        document.getElementById('sim-active-strategy').innerText = `Active Counter: Concession applied.`;
+        document.getElementById('sim-active-strategy').innerText = strategyNote ? `Active Counter: ${strategyNote}` : 'Active Counter: Concession applied.';
       }
     }
 

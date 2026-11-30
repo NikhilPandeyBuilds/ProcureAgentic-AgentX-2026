@@ -103,6 +103,10 @@ class CommercialPolicyRule(BaseModel):
         default_factory=dict,
         description="Category-specific maximum discount percentages from policy.json"
     )
+    category_target_margins: Dict[str, float] = Field(
+        default_factory=dict,
+        description="Category-specific target gross margin percentages from policy.json"
+    )
     min_volume_for_discount: int = Field(default=500, ge=1, description="Volume threshold required for volume discount")
     max_negotiation_rounds: int = Field(default=10, ge=1, le=10, description="Official AgentX competition maximum is 10 rounds")
     allowed_payment_terms: List[PaymentTerm] = Field(
@@ -119,3 +123,8 @@ class CommercialPolicyRule(BaseModel):
         if category and category in self.category_max_discounts:
             return float(self.category_max_discounts[category])
         return float(self.max_discount_from_list_pct)
+
+    def get_target_margin(self, category: Optional[str] = None) -> float:
+        if category and category in self.category_target_margins:
+            return float(self.category_target_margins[category])
+        return float(self.target_gross_margin_pct)

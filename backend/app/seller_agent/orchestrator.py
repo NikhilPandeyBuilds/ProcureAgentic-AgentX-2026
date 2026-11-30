@@ -125,15 +125,43 @@ class SellerAgentOrchestrator:
             self._record_proposal(offer, reject_proposal, False)
             return reject_proposal
 
-        # 5. Generate candidate counter-proposal via LLM / Strategic engine
+        # 5. Extract Buyer Persona & Constraints
+        notes_clean = (offer.additional_notes or "").lower()
+        buyer_id_clean = (offer.buyer_agent_id or "").lower()
+        if "hard_bargainer" in notes_clean or "hard_bargainer" in buyer_id_clean or "hard bargainer" in notes_clean:
+            persona = "hard_bargainer"
+        elif "manipulator" in notes_clean or "manipulator" in buyer_id_clean or adversarial_flag:
+            persona = "manipulator"
+        elif "cooperative" in notes_clean or "cooperative" in buyer_id_clean:
+            persona = "cooperative"
+        else:
+            # Multi-signal ratio check from opening offer vs list price
+            opening_ratio = float(offer.offered_unit_price / item.base_list_price) if item.base_list_price > 0 else 1.0
+            if opening_ratio >= 0.70:
+                persona = "cooperative"
+            elif opening_ratio < 0.52:
+                persona = "manipulator"
+            else:
+                persona = "hard_bargainer"
+
+        floor_price = PricingEngine.get_floor_price(item, policy)
+        target_price = PricingEngine.get_target_price(item, policy)
+        min_margin = policy.get_min_margin(item.category)
+        target_margin = policy.get_target_margin(item.category)
+        max_discount = policy.get_max_discount(item.category)
+
+        # 6. Generate candidate counter-proposal via LLM / Strategic engine
         candidate = self.llm_provider.generate_counter_proposal(
             buyer_offer=offer.model_dump(),
             item_details=item.model_dump(),
             policy_constraints={
-                "floor_price": float(PricingEngine.get_floor_price(item, policy)),
-                "min_gross_margin_pct": policy.min_gross_margin_pct,
-                "target_gross_margin_pct": policy.target_gross_margin_pct,
+                "floor_price": float(floor_price),
+                "target_price": float(target_price),
+                "min_gross_margin_pct": float(min_margin),
+                "target_gross_margin_pct": float(target_margin),
+                "max_discount_pct": float(max_discount),
                 "max_rounds": policy.max_negotiation_rounds,
+                "buyer_persona": persona
             },
             round_history=[t.model_dump() for t in SessionManager.get_session(offer.session_id).turns]
         )

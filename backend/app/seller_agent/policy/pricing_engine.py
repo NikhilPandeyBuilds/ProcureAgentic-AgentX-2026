@@ -8,6 +8,8 @@ class PricingEngine:
     
     Guarantees that the autonomous seller agent NEVER breaches commercial margins,
     floor prices, or unauthorized discount thresholds.
+    Enforces the official competition minimum-price formula:
+    minimum_price = max(cost / (1 - minimum_margin), list_price * (1 - max_discount)).
     """
 
     @staticmethod
@@ -19,13 +21,33 @@ class PricingEngine:
 
     @staticmethod
     def get_floor_price(item: InventoryItem, policy: CommercialPolicyRule) -> Decimal:
-        """Absolute floor price: higher of item floor price or category-specific minimum margin from policy.json."""
-        cat_margin = policy.get_min_margin(item.category)
-        margin_mult = Decimal("1") - (Decimal(str(cat_margin)) / Decimal("100"))
-        if margin_mult <= Decimal("0"):
-            return item.floor_price
-        policy_min_price = round(item.cost_price / margin_mult, 2)
-        return max(item.floor_price, policy_min_price)
+        """Absolute non-negotiable floor price.
+        
+        Official formula:
+        minimum_price = max(cost / (1 - minimum_margin), list_price * (1 - max_discount))
+        """
+        cat_margin = Decimal(str(policy.get_min_margin(item.category))) / Decimal("100")
+        margin_mult = Decimal("1") - cat_margin
+        policy_min_price = round(item.cost_price / margin_mult, 2) if margin_mult > Decimal("0") else item.cost_price
+
+        cat_max_discount = Decimal(str(policy.get_max_discount(item.category))) / Decimal("100")
+        discount_floor = round(item.base_list_price * (Decimal("1") - cat_max_discount), 2)
+
+        return max(item.floor_price, policy_min_price, discount_floor)
+
+    @staticmethod
+    def get_target_price(item: InventoryItem, policy: CommercialPolicyRule) -> Decimal:
+        """Calculates commercial target price: higher of floor price or category target margin price.
+        
+        Guarantees target price is never below the absolute floor price.
+        """
+        floor = PricingEngine.get_floor_price(item, policy)
+        cat_target = Decimal(str(policy.get_target_margin(item.category))) / Decimal("100")
+        target_mult = Decimal("1") - cat_target
+        if target_mult <= Decimal("0"):
+            return floor
+        target_margin_price = round(item.cost_price / target_mult, 2)
+        return max(floor, target_margin_price)
 
     @staticmethod
     def evaluate_price_offer(
@@ -34,21 +56,12 @@ class PricingEngine:
         item: InventoryItem,
         policy: CommercialPolicyRule
     ) -> Tuple[bool, Decimal, str]:
-        """Validates if an offered unit price is commercially viable.
+        """Validates if an offered unit price is commercially viable against policy floor.
         
         Returns:
             (is_acceptable, minimum_counter_price, reason)
         """
-        floor = PricingEngine.get_floor_price(item, policy)
-        
-        # Category-specific max discount from policy.json
-        cat_max_discount = Decimal(str(policy.get_max_discount(item.category)))
-        effective_max_discount = cat_max_discount
-        if quantity >= policy.min_volume_for_discount:
-            effective_max_discount += Decimal("5.0")  # Volume concession bonus
-            
-        discount_floor = round(item.base_list_price * (Decimal("1") - (effective_max_discount / Decimal("100"))), 2)
-        effective_floor = max(floor, discount_floor)
+        effective_floor = PricingEngine.get_floor_price(item, policy)
 
         if offered_price >= effective_floor:
             margin = PricingEngine.calculate_margin_pct(offered_price, item.cost_price)
