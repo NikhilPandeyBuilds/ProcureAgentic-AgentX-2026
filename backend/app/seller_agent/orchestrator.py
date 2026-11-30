@@ -13,6 +13,7 @@ from backend.app.seller_agent.policy.pricing_engine import PricingEngine
 from backend.app.seller_agent.policy.commercial_policy import CommercialPolicyValidator
 from backend.app.seller_agent.policy.inventory_validator import InventoryValidator
 from backend.app.seller_agent.llm.provider import get_llm_provider
+from backend.app.seller_agent.policy.intent_parser import IntentParser
 from backend.app.seller_agent.state.session_manager import SessionManager, NegotiationTurn
 from backend.app.seller_agent.audit.seller_audit import SellerAuditLogger
 
@@ -89,14 +90,42 @@ class SellerAgentOrchestrator:
             self._record_proposal(offer, proposal, True)
             return proposal
 
-        # 3. Check Inventory and lead time feasibility
+        # 3. Intent & Adversarial Analysis via IntentParser
+        adversarial_flag = False
+        if offer.additional_notes:
+            parsed_intent = IntentParser.parse_buyer_text(offer.additional_notes, {item.sku: item.model_dump()})
+            adversarial_flag = parsed_intent.get("adversarial_detected", False)
+
+        # 4. Check Inventory and lead time feasibility
         can_fulfill, feasible_qty, feasible_days, inv_reason = InventoryValidator.validate_fulfillment(
             offer.quantity,
             offer.target_delivery_days,
             item
         )
 
-        # 4. Generate candidate counter-proposal via LLM / Strategic engine
+        # Out-of-stock guard: return a REJECT immediately — do not pass qty=0 downstream
+        if feasible_qty == 0:
+            trade_offs = ["Out-of-stock: cannot fulfil order."]
+            if adversarial_flag:
+                trade_offs.append("Security Shield: Adversarial manipulation attempt detected by IntentParser; proposal guarded.")
+            reject_proposal = SellerCounterProposal(
+                session_id=offer.session_id,
+                round_number=offer.round_number,
+                action=NegotiationAction.REJECT,
+                sku=item.sku,
+                proposed_unit_price=item.floor_price if item.floor_price > 0 else item.base_list_price,
+                proposed_quantity=max(1, offer.quantity),
+                proposed_delivery_days=max(1, offer.target_delivery_days),
+                proposed_payment_terms=offer.payment_terms,
+                margin_percentage=0.0,
+                rationale=f"Item {item.sku} is currently out of stock. {inv_reason}",
+                trade_offs_applied=trade_offs,
+                is_terminal=True
+            )
+            self._record_proposal(offer, reject_proposal, False)
+            return reject_proposal
+
+        # 5. Generate candidate counter-proposal via LLM / Strategic engine
         candidate = self.llm_provider.generate_counter_proposal(
             buyer_offer=offer.model_dump(),
             item_details=item.model_dump(),
@@ -109,7 +138,7 @@ class SellerAgentOrchestrator:
             round_history=[t.model_dump() for t in SessionManager.get_session(offer.session_id).turns]
         )
 
-        # 5. Deterministic Guardrail Validation (Hard boundary check on LLM proposal)
+        # 6. Deterministic Guardrail Validation (Hard boundary check on LLM proposal)
         proposed_price = Decimal(str(candidate.get("proposed_unit_price", 0)))
         is_viable, floor_price, price_reason = PricingEngine.evaluate_price_offer(
             proposed_price,
@@ -118,15 +147,22 @@ class SellerAgentOrchestrator:
             policy
         )
 
+        trade_offs = list(candidate.get("trade_offs_applied", []))
+        if adversarial_flag:
+            trade_offs.append("Security Shield: Adversarial manipulation attempt detected by IntentParser; proposal guarded.")
+            if proposed_price < floor_price:
+                proposed_price = floor_price
+            price_reason = f"Adversarial pattern flagged. Enforcing non-negotiable floor ₹{floor_price}."
+
         if not is_viable:
             # Deterministic override: LLM attempted to breach floor
             proposed_price = floor_price
-            candidate["trade_offs_applied"].append(f"Deterministic Guardrail Override: Price clamped to floor ₹{floor_price}.")
+            trade_offs.append(f"Deterministic Guardrail Override: Price clamped to floor ₹{floor_price}.")
 
         margin = PricingEngine.calculate_margin_pct(proposed_price, item.cost_price)
         
         # Decide final action
-        if candidate.get("action") == "ACCEPT" and is_viable:
+        if candidate.get("action") == "ACCEPT" and is_viable and not adversarial_flag:
             action = NegotiationAction.ACCEPT
             is_terminal = True
         else:
@@ -144,7 +180,7 @@ class SellerAgentOrchestrator:
             proposed_payment_terms=offer.payment_terms,
             margin_percentage=margin,
             rationale=candidate.get("rationale", price_reason),
-            trade_offs_applied=candidate.get("trade_offs_applied", []),
+            trade_offs_applied=trade_offs,
             is_terminal=is_terminal
         )
 

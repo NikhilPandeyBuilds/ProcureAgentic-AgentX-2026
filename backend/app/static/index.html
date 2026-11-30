@@ -79,10 +79,13 @@
             <div>
               <label class="block text-slate-300 font-medium mb-1">Target Product Line</label>
               <select id="sim-product" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
-                <option value="S098" data-price="7920" data-floor="5940">S098 — Tikkra Field Watch (List: ₹7,920 | Floor: ₹5,940)</option>
-                <option value="S054" data-price="2990" data-floor="2093">S054 — Training Track Pants (List: ₹2,990 | Floor: ₹2,093)</option>
-                <option value="S091" data-price="699" data-floor="525">S091 — Premium Ankle Socks (List: ₹699 | Floor: ₹525)</option>
-                <option value="SKF-6205" data-price="220" data-floor="172">SKF-6205 — Deep Groove Bearing (List: ₹220 | Floor: ₹172)</option>
+                <option value="S099" data-price="7299" data-floor="6243" data-name="Tikkra Leather Strap Watch, Black">S099 — Tikkra Leather Strap Watch (List: ₹7,299 | Floor: ₹6,243 | Stock: 2)</option>
+                <option value="S100" data-price="4649" data-floor="3487" data-name="Velox Smartwatch, White">S100 — Velox Smartwatch, White (List: ₹4,649 | Floor: ₹3,487 | Stock: 23)</option>
+                <option value="S011" data-price="699" data-floor="525" data-name="Northweft Classic V-Neck T-Shirt">S011 — Northweft V-Neck T-Shirt (List: ₹699 | Floor: ₹525 | Stock: 33)</option>
+                <option value="S012" data-price="2699" data-floor="2025" data-name="Northweft Slim Fit Chinos, Beige">S012 — Northweft Slim Fit Chinos (List: ₹2,699 | Floor: ₹2,025 | Stock: 33)</option>
+                <option value="S004" data-price="1049" data-floor="787" data-name="Carrafel Leather Belt, Brown">S004 — Carrafel Leather Belt, Brown (List: ₹1,049 | Floor: ₹787 | Stock: 13)</option>
+                <option value="S062" data-price="11599" data-floor="9060" data-name="Sonquil Over-Ear Headphones, Black">S062 — Sonquil Over-Ear Headphones (List: ₹11,599 | Floor: ₹9,060 | Stock: 10)</option>
+                <option value="SKF-6205" data-price="220" data-floor="172" data-name="Deep Groove Ball Bearing 6205 (25x52x15 mm)">SKF-6205 — Deep Groove Bearing (List: ₹220 | Floor: ₹172 | Stock: 4750)</option>
               </select>
             </div>
 
@@ -282,6 +285,8 @@
 
   <script>
     let currentRound = 1;
+    let currentSku = 'S098';
+    let currentSessionId = `demo-${Date.now()}`;
     let inventoryData = [];
 
     function switchTab(tab) {
@@ -337,14 +342,28 @@
       renderInventory(filtered);
     }
 
+    // Map product options to display names for item_name field
+    const PRODUCT_NAMES = {
+      'S099': 'Tikkra Leather Strap Watch, Black',
+      'S100': 'Velox Smartwatch, White',
+      'S011': 'Northweft Classic V-Neck T-Shirt',
+      'S012': 'Northweft Slim Fit Chinos, Beige',
+      'S004': 'Carrafel Leather Belt, Brown',
+      'S062': 'Sonquil Over-Ear Headphones, Black',
+      'SKF-6205': 'Deep Groove Ball Bearing 6205 (25x52x15 mm)'
+    };
+
     async function startSimulation() {
       const select = document.getElementById('sim-product');
       const sku = select.value;
+      const itemName = PRODUCT_NAMES[sku] || sku;
       const qty = parseInt(document.getElementById('sim-qty').value, 10);
       const persona = document.getElementById('sim-persona').value;
       const bid = parseFloat(document.getElementById('sim-bid').value);
 
       currentRound = 1;
+      currentSku = sku;
+      currentSessionId = `demo-${Date.now()}`;
       const container = document.getElementById('sim-messages');
       container.innerHTML = '';
       document.getElementById('sim-round-indicator').innerText = `Round: 1 / 10`;
@@ -355,13 +374,14 @@
       // Call seller API
       try {
         const payload = {
-          session_id: `demo-${Date.now()}`,
+          session_id: currentSessionId,
           round_number: 1,
           sku: sku,
+          item_name: itemName,
           quantity: qty,
           offered_unit_price: bid,
           target_delivery_days: 7,
-          payment_terms: "NET30",
+          payment_terms: "Net 30 Days",
           additional_notes: `Buyer persona: ${persona}`
         };
 
@@ -370,6 +390,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+
+        if (!res.ok) {
+          const errDetail = await res.json();
+          appendMessage('SYSTEM', `API Error ${res.status}: ${JSON.stringify(errDetail.detail)}`, 'system');
+          return;
+        }
 
         const data = await res.json();
         handleSellerResponse(data);
@@ -390,21 +416,24 @@
 
       const select = document.getElementById('sim-product');
       const sku = select.value;
+      const itemName = PRODUCT_NAMES[sku] || sku;
       const qty = parseInt(document.getElementById('sim-qty').value, 10);
-      
-      // Parse numbers from text if any
-      const match = text.match(/(\d+)/);
-      const customPrice = match ? parseFloat(match[0]) : 1500;
+
+      // Extract first number from text as a price bid; fallback to floor estimate
+      const match = text.match(/[\d,]+(?:\.\d+)?/);
+      const rawNum = match ? parseFloat(match[0].replace(/,/g, '')) : 1500;
+      const customPrice = rawNum > 0 ? rawNum : 1500;
 
       try {
         const payload = {
-          session_id: `demo-session`,
+          session_id: currentSessionId || `demo-session`,
           round_number: currentRound,
           sku: sku,
+          item_name: itemName,
           quantity: qty,
           offered_unit_price: customPrice,
           target_delivery_days: 7,
-          payment_terms: "NET30",
+          payment_terms: "Net 30 Days",
           additional_notes: text
         };
 
@@ -413,6 +442,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+
+        if (!res.ok) {
+          const errDetail = await res.json();
+          appendMessage('SYSTEM', `API Error ${res.status}: ${JSON.stringify(errDetail.detail)}`, 'system');
+          return;
+        }
 
         const data = await res.json();
         handleSellerResponse(data);

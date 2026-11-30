@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class NegotiationAction(str, Enum):
@@ -25,13 +25,39 @@ class BuyerOffer(BaseModel):
     session_id: str = Field(..., description="Unique negotiation session ID")
     round_number: int = Field(default=1, ge=1)
     sku: str = Field(..., description="Target SKU or Part Number")
-    item_name: str = Field(..., description="Item description")
+    item_name: str = Field(default="Catalog Product", description="Item description")
     quantity: int = Field(..., gt=0, description="Requested units")
     offered_unit_price: Decimal = Field(..., gt=0, description="Buyer proposed unit price in INR")
-    target_delivery_days: int = Field(..., ge=1, description="Buyer requested delivery lead time in days")
+    target_delivery_days: int = Field(default=7, ge=1, description="Buyer requested delivery lead time in days")
     payment_terms: PaymentTerm = Field(default=PaymentTerm.NET_30)
     additional_notes: Optional[str] = None
     buyer_agent_id: Optional[str] = "buyer-agent-simulated"
+
+    @field_validator("payment_terms", mode="before")
+    @classmethod
+    def normalize_payment_terms(cls, v):
+        if isinstance(v, PaymentTerm):
+            return v
+        if isinstance(v, str):
+            v_clean = v.strip().lower()
+            if "adv" in v_clean:
+                return PaymentTerm.ADVANCE
+            if "15" in v_clean:
+                return PaymentTerm.NET_15
+            if "30" in v_clean or "net30" in v_clean:
+                return PaymentTerm.NET_30
+            if "60" in v_clean or "net60" in v_clean:
+                return PaymentTerm.NET_60
+            if "lc" in v_clean or "letter" in v_clean:
+                return PaymentTerm.LC
+            for member in PaymentTerm:
+                if (
+                    member.value.lower() == v_clean
+                    or member.name.lower() == v_clean
+                    or member.name.lower().replace("_", "") == v_clean
+                ):
+                    return member
+        return v
 
 
 class SellerCounterProposal(BaseModel):

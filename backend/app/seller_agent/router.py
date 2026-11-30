@@ -16,6 +16,7 @@ from backend.app.seller_agent.config import settings
 from backend.app.seller_agent.audit.seller_audit import SellerAuditLogger
 from backend.app.seller_agent.simulation.buyer_simulator import BuyerSimulator
 from backend.app.seller_agent.policy.policy_loader import PolicyLoader, StoreDataLoader
+from backend.app.seller_agent.policy.intent_parser import IntentParser
 
 router = APIRouter(prefix="/seller", tags=["AgentX Seller Agent System"])
 
@@ -157,3 +158,16 @@ def simulate_buyer_turn_endpoint(req: SimulationRequest):
         seller_proposal=req.seller_proposal,
         persona=req.buyer_persona
     )
+
+
+class IntentParseRequest(BaseModel):
+    text: str
+
+
+@router.post("/intent/parse")
+def parse_buyer_intent_endpoint(req: IntentParseRequest):
+    """Parses natural language buyer inquiry into structured purchasing parameters and adversarial checks."""
+    store = get_active_store()
+    catalog = {sku: item.model_dump() for sku, item in store.items()}
+    return IntentParser.parse_buyer_text(req.text, catalog)
+
