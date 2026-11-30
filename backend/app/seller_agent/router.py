@@ -145,7 +145,8 @@ class SimulationRequest(BaseModel):
     sku: str
     item_name: str
     seller_proposal: Dict[str, Any]
-    buyer_persona: str = "MODERATE"
+    buyer_persona: str = "cooperative"
+    initial_bid: Optional[float] = None
 
 
 @router.post("/simulate/buyer-turn", response_model=BuyerOffer)
@@ -156,7 +157,8 @@ def simulate_buyer_turn_endpoint(req: SimulationRequest):
         sku=req.sku,
         item_name=req.item_name,
         seller_proposal=req.seller_proposal,
-        persona=req.buyer_persona
+        persona=req.buyer_persona,
+        initial_bid=Decimal(str(req.initial_bid)) if req.initial_bid is not None else None
     )
 
 

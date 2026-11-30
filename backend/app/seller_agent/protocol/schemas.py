@@ -30,6 +30,7 @@ class BuyerOffer(BaseModel):
     offered_unit_price: Decimal = Field(..., gt=0, description="Buyer proposed unit price in INR")
     target_delivery_days: int = Field(default=7, ge=1, description="Buyer requested delivery lead time in days")
     payment_terms: PaymentTerm = Field(default=PaymentTerm.NET_30)
+    action: Optional[str] = Field(default="OFFER", description="Action: OFFER, COUNTER, ACCEPT, WALK_AWAY")
     additional_notes: Optional[str] = None
     buyer_agent_id: Optional[str] = "buyer-agent-simulated"
 

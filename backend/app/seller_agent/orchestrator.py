@@ -45,19 +45,70 @@ class SellerAgentOrchestrator:
             initial_price=offer.offered_unit_price,
             buyer_id=offer.buyer_agent_id or "buyer-default"
         )
+        buyer_act = offer.action or "OFFER"
         SessionManager.add_turn(
             offer.session_id,
             NegotiationTurn(
                 round_number=offer.round_number,
                 speaker="BUYER",
-                action="OFFER",
+                action=buyer_act,
                 price=offer.offered_unit_price,
                 quantity=offer.quantity,
                 delivery_days=offer.target_delivery_days,
                 payment_terms=offer.payment_terms.value,
-                message_or_rationale=offer.additional_notes or "Buyer submitted initial offer"
+                message_or_rationale=offer.additional_notes or "Buyer submitted offer"
             )
         )
+
+        # 1b. Check if incoming buyer action is explicitly terminal
+        if buyer_act == "WALK_AWAY":
+            proposal = SellerCounterProposal(
+                session_id=offer.session_id,
+                round_number=offer.round_number,
+                action=NegotiationAction.WALK_AWAY,
+                sku=item.sku,
+                proposed_unit_price=offer.offered_unit_price,
+                proposed_quantity=offer.quantity,
+                proposed_delivery_days=offer.target_delivery_days,
+                proposed_payment_terms=offer.payment_terms,
+                margin_percentage=PricingEngine.calculate_margin_pct(offer.offered_unit_price, item.cost_price),
+                rationale="Buyer chose to walk away. Negotiation concluded without agreement.",
+                trade_offs_applied=["Buyer concluded negotiation."],
+                is_terminal=True
+            )
+            self._record_proposal(offer, proposal, True)
+            return proposal
+
+        if buyer_act == "ACCEPT":
+            is_ok, floor, reason = PricingEngine.evaluate_price_offer(offer.offered_unit_price, offer.quantity, item, policy)
+            if is_ok:
+                action = NegotiationAction.ACCEPT
+                price = offer.offered_unit_price
+                rationale = f"Deal confirmed. Buyer accepted seller terms at INR {price:.2f}. {reason}"
+                trade_offs = ["Buyer accepted seller proposal. Deal completed."]
+            else:
+                action = NegotiationAction.WALK_AWAY
+                price = floor
+                rationale = f"Cannot confirm deal: accepted price INR {offer.offered_unit_price:.2f} is below floor INR {floor:.2f}."
+                trade_offs = ["Floor violation guardrail."]
+
+            margin = PricingEngine.calculate_margin_pct(price, item.cost_price)
+            proposal = SellerCounterProposal(
+                session_id=offer.session_id,
+                round_number=offer.round_number,
+                action=action,
+                sku=item.sku,
+                proposed_unit_price=price,
+                proposed_quantity=offer.quantity,
+                proposed_delivery_days=offer.target_delivery_days,
+                proposed_payment_terms=offer.payment_terms,
+                margin_percentage=margin,
+                rationale=rationale,
+                trade_offs_applied=trade_offs,
+                is_terminal=True
+            )
+            self._record_proposal(offer, proposal, is_ok)
+            return proposal
 
         # 2. Check maximum negotiation rounds
         if CommercialPolicyValidator.is_round_limit_reached(offer.round_number, policy):

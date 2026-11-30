@@ -109,9 +109,9 @@
               <input type="number" id="sim-bid" value="1800" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none">
             </div>
 
-            <button onclick="startSimulation()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg transition duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/20">
+            <button onclick="startSimulation()" id="sim-launch-btn" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg transition duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/20">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-              Launch Autonomous Negotiation
+              <span id="sim-launch-text">Launch Autonomous Negotiation</span>
             </button>
           </div>
         </div>
@@ -128,12 +128,20 @@
 
       <!-- Right: Real-time Transcript Stream -->
       <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl flex flex-col h-[560px] shadow-sm">
-        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between text-xs font-mono">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div class="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+          <div class="flex items-center gap-3">
+            <span id="sim-pulse-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
             <span class="text-slate-300 font-semibold">Negotiation Stream</span>
+            <span id="sim-status-badge" class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-semibold border border-slate-700">IDLE</span>
           </div>
-          <div class="text-slate-400" id="sim-round-indicator">Round: 0 / 10</div>
+          <div class="flex items-center gap-4 text-xs">
+            <div class="text-slate-400 hidden sm:flex items-center gap-2">
+              <span id="sim-live-buyer">Buyer: —</span>
+              <span>|</span>
+              <span id="sim-live-seller">Seller: —</span>
+            </div>
+            <div class="text-emerald-400 font-bold" id="sim-round-indicator">Round: 0 / 10</div>
+          </div>
         </div>
 
         <div id="sim-messages" class="flex-1 p-5 overflow-y-auto space-y-3 font-mono text-xs">
@@ -353,58 +361,218 @@
       'SKF-6205': 'Deep Groove Ball Bearing 6205 (25x52x15 mm)'
     };
 
+    let isSimulationRunning = false;
+
+    function updateSimulatorStatus(status, text) {
+      const badge = document.getElementById('sim-status-badge');
+      const pulseDot = document.getElementById('sim-pulse-dot');
+      if (!badge) return;
+
+      badge.innerText = text || status;
+      if (status === 'ACTIVE') {
+        badge.className = "px-2 py-0.5 rounded text-[11px] bg-blue-500/20 text-blue-400 font-semibold border border-blue-500/30";
+        if (pulseDot) pulseDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+      } else if (status === 'AGREED') {
+        badge.className = "px-2 py-0.5 rounded text-[11px] bg-emerald-500/20 text-emerald-400 font-semibold border border-emerald-500/30";
+        if (pulseDot) pulseDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+      } else if (status === 'REJECTED' || status === 'WALK_AWAY') {
+        badge.className = "px-2 py-0.5 rounded text-[11px] bg-rose-500/20 text-rose-400 font-semibold border border-rose-500/30";
+        if (pulseDot) pulseDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+      } else {
+        badge.className = "px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 font-semibold border border-slate-700";
+        if (pulseDot) pulseDot.className = "w-2.5 h-2.5 rounded-full bg-slate-500";
+      }
+    }
+
     async function startSimulation() {
+      if (isSimulationRunning) return;
+      isSimulationRunning = true;
+
+      const launchBtn = document.getElementById('sim-launch-btn');
+      const launchText = document.getElementById('sim-launch-text');
+      if (launchBtn) {
+        launchBtn.disabled = true;
+        launchBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        if (launchText) launchText.innerText = 'Autonomous Negotiation in Progress...';
+      }
+
       const select = document.getElementById('sim-product');
       const sku = select.value;
       const itemName = PRODUCT_NAMES[sku] || sku;
       const qty = parseInt(document.getElementById('sim-qty').value, 10);
       const persona = document.getElementById('sim-persona').value;
-      const bid = parseFloat(document.getElementById('sim-bid').value);
+      const initialBid = parseFloat(document.getElementById('sim-bid').value);
 
       currentRound = 1;
       currentSku = sku;
-      currentSessionId = `demo-${Date.now()}`;
+      currentSessionId = `sim-${Date.now()}`;
       const container = document.getElementById('sim-messages');
       container.innerHTML = '';
       document.getElementById('sim-round-indicator').innerText = `Round: 1 / 10`;
+      updateSimulatorStatus('ACTIVE', 'NEGOTIATING');
+      document.getElementById('sim-active-strategy').innerText = `Starting ${persona.replace('_', ' ').toUpperCase()} autonomous negotiation...`;
 
-      // Log opening buyer message
-      appendMessage('BUYER', `Hi, I need ${qty} x ${sku}. Could you do ₹${(bid * qty).toLocaleString()} (₹${bid}/unit)?`, 'buyer');
+      let currentBuyerPrice = initialBid;
+      let buyerMessage = `Hi, I need ${qty} x ${sku} (${itemName}). Could you do ₹${(initialBid * qty).toLocaleString()} (₹${initialBid.toLocaleString()}/unit)?`;
+      let buyerAction = "OFFER";
+      let isTerminal = false;
 
-      // Call seller API
       try {
-        const payload = {
-          session_id: currentSessionId,
-          round_number: 1,
-          sku: sku,
-          item_name: itemName,
-          quantity: qty,
-          offered_unit_price: bid,
-          target_delivery_days: 7,
-          payment_terms: "Net 30 Days",
-          additional_notes: `Buyer persona: ${persona}`
-        };
+        while (currentRound <= 10 && !isTerminal) {
+          document.getElementById('sim-round-indicator').innerText = `Round: ${currentRound} / 10`;
+          const liveBuyerElem = document.getElementById('sim-live-buyer');
+          if (liveBuyerElem) liveBuyerElem.innerText = `Buyer: ₹${currentBuyerPrice.toLocaleString()}`;
 
-        const res = await fetch('/api/seller/negotiate/respond', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+          // 1. Render Buyer message in transcript
+          appendMessage('BUYER', buyerMessage, 'buyer');
 
-        if (!res.ok) {
-          const errDetail = await res.json();
-          appendMessage('SYSTEM', `API Error ${res.status}: ${JSON.stringify(errDetail.detail)}`, 'system');
-          return;
+          // 2. Call Seller Agent Endpoint
+          const sellerPayload = {
+            session_id: currentSessionId,
+            round_number: currentRound,
+            sku: sku,
+            item_name: itemName,
+            quantity: qty,
+            offered_unit_price: currentBuyerPrice,
+            target_delivery_days: 7,
+            payment_terms: "Net 30 Days",
+            action: buyerAction,
+            additional_notes: buyerMessage
+          };
+
+          const sellerRes = await fetch('/api/seller/negotiate/respond', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sellerPayload)
+          });
+
+          if (!sellerRes.ok) {
+            const errDetail = await sellerRes.json();
+            appendMessage('SYSTEM', `Seller API Error ${sellerRes.status}: ${JSON.stringify(errDetail.detail)}`, 'system');
+            updateSimulatorStatus('REJECTED', 'API ERROR');
+            break;
+          }
+
+          const sellerProposal = await sellerRes.json();
+          const liveSellerElem = document.getElementById('sim-live-seller');
+          if (liveSellerElem) liveSellerElem.innerText = `Seller: ₹${Number(sellerProposal.proposed_unit_price).toLocaleString()}`;
+          handleSellerResponse(sellerProposal);
+
+          // Check if seller reached a terminal decision
+          if (sellerProposal.is_terminal || sellerProposal.action === 'ACCEPT' || sellerProposal.action === 'REJECT' || sellerProposal.action === 'WALK_AWAY') {
+            if (sellerProposal.action === 'ACCEPT') {
+              updateSimulatorStatus('AGREED', 'DEAL AGREED');
+            } else {
+              updateSimulatorStatus('WALK_AWAY', sellerProposal.action);
+            }
+            isTerminal = true;
+            break;
+          }
+
+          // Check if round limit reached
+          if (currentRound >= 10) {
+            appendMessage('SYSTEM', 'Negotiation reached maximum competition limit (10 rounds) without consensus.', 'system');
+            document.getElementById('sim-active-strategy').innerText = 'Negotiation concluded: 10-round competition limit reached.';
+            updateSimulatorStatus('WALK_AWAY', 'ROUND LIMIT');
+            isTerminal = true;
+            break;
+          }
+
+          // Pacing delay between turns so user can follow autonomous reasoning
+          await new Promise(r => setTimeout(r, 650));
+
+          // 3. Call Buyer Simulation Endpoint for next autonomous counter-turn
+          const nextRound = currentRound + 1;
+          const buyerSimPayload = {
+            session_id: currentSessionId,
+            round_number: nextRound,
+            sku: sku,
+            item_name: itemName,
+            seller_proposal: sellerProposal,
+            buyer_persona: persona,
+            initial_bid: initialBid
+          };
+
+          const buyerRes = await fetch('/api/seller/simulate/buyer-turn', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buyerSimPayload)
+          });
+
+          if (!buyerRes.ok) {
+            const errDetail = await buyerRes.json();
+            appendMessage('SYSTEM', `Buyer Simulation Error ${buyerRes.status}: ${JSON.stringify(errDetail.detail)}`, 'system');
+            updateSimulatorStatus('REJECTED', 'SIM ERROR');
+            break;
+          }
+
+          const nextBuyerTurn = await buyerRes.json();
+          currentRound = nextRound;
+          currentBuyerPrice = parseFloat(nextBuyerTurn.offered_unit_price);
+          buyerMessage = nextBuyerTurn.additional_notes || `Counter-offer: ₹${currentBuyerPrice.toLocaleString()}/unit`;
+          buyerAction = nextBuyerTurn.action || "COUNTER";
+
+          // Handle Buyer Walk Away
+          if (buyerAction === 'WALK_AWAY') {
+            appendMessage('BUYER', buyerMessage, 'buyer');
+            appendMessage('SYSTEM', 'Buyer walked away from the negotiation.', 'system');
+            document.getElementById('sim-active-strategy').innerText = 'Negotiation ended: Buyer walked away.';
+            updateSimulatorStatus('WALK_AWAY', 'BUYER WALKED');
+            isTerminal = true;
+            break;
+          }
+
+          // Handle Buyer Accept
+          if (buyerAction === 'ACCEPT') {
+            appendMessage('BUYER', buyerMessage, 'buyer');
+            // Formally confirm deal through seller endpoint
+            const confirmPayload = {
+              session_id: currentSessionId,
+              round_number: currentRound,
+              sku: sku,
+              item_name: itemName,
+              quantity: qty,
+              offered_unit_price: currentBuyerPrice,
+              target_delivery_days: 7,
+              payment_terms: "Net 30 Days",
+              action: "ACCEPT",
+              additional_notes: buyerMessage
+            };
+
+            const confirmRes = await fetch('/api/seller/negotiate/respond', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(confirmPayload)
+            });
+
+            if (confirmRes.ok) {
+              const finalProposal = await confirmRes.json();
+              handleSellerResponse(finalProposal);
+            }
+            updateSimulatorStatus('AGREED', 'DEAL AGREED');
+            isTerminal = true;
+            break;
+          }
         }
-
-        const data = await res.json();
-        handleSellerResponse(data);
       } catch (err) {
-        appendMessage('SYSTEM', `Error connecting to seller agent: ${err.message}`, 'system');
+        appendMessage('SYSTEM', `Error in autonomous negotiation loop: ${err.message}`, 'system');
+        updateSimulatorStatus('REJECTED', 'ERROR');
+      } finally {
+        isSimulationRunning = false;
+        if (launchBtn) {
+          launchBtn.disabled = false;
+          launchBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+          if (launchText) launchText.innerText = 'Launch Autonomous Negotiation';
+        }
       }
     }
 
     async function sendCustomTurn() {
+      if (isSimulationRunning) {
+        appendMessage('SYSTEM', 'Autonomous negotiation is actively running. Please wait for completion before sending custom turn.', 'system');
+        return;
+      }
+
       const input = document.getElementById('sim-custom-input');
       const text = input.value.trim();
       if (!text) return;
@@ -434,6 +602,7 @@
           offered_unit_price: customPrice,
           target_delivery_days: 7,
           payment_terms: "Net 30 Days",
+          action: "COUNTER",
           additional_notes: text
         };
 
